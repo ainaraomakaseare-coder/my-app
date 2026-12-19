@@ -137,6 +137,15 @@ eq('tripBalances: 払った人はプラス、割った人はマイナス', balan
 eq('tripBalances: 3等分された分だけマイナス', balance['母'], -1000);
 eq('tripBalances: splitAmong省略の費用は貸し借りゼロ（自分で払って自分で使った扱い）', balance['私'], -1000 /* 夕食の自分の割 */ + 0 /* 個人費用は貸し借りなし */);
 
+/* 1人分だけを立て替えた（払った人と割る人が違う）ときは、その人がまるごと払う側になる */
+var oneShareBlocks = [{ date: '2024-08-10', entries: [{ costItems: [
+  { label: 'ボウリング', amount: 1400, paidBy: '鈴木', splitAmong: ['服部'] }
+] }] }];
+var oneShareBalance = T.tripBalances({ companions: ['服部', '鈴木'] }, oneShareBlocks);
+eq('tripBalances: 1人分の立替は払った人がまるごとプラス', oneShareBalance['鈴木'], 1400);
+eq('tripBalances: 1人分の立替はその人がまるごとマイナス', oneShareBalance['服部'], -1400);
+eq('tripExpenseList: 1人分の立替は割る人をそのまま残す', T.tripExpenseList(oneShareBlocks)[0].splitAmong, ['服部']);
+
 eq('tripBalances: paidByが無い費用行は集計しない（古いデータとの後方互換）',
   T.tripBalances({ companions: ['a', 'b'] }, [{ entries: [{ costItems: [{ label: 'x', amount: 500 }] }] }]),
   { a: 0, b: 0 });
