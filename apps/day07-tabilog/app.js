@@ -6768,7 +6768,9 @@
     }
 
     $('#settlementExpenses').innerHTML = expenses.map(function (e) {
-      var splitText = e.splitAmong.length > 1 ? tr('{names}で割り勘', { names: e.splitAmong.join('・') }) : tr('{name}の分', { name: e.paidBy });
+      // 割る人が1人だけのときは、その人の分（払った人とは限らない。鈴木が服部の分だけ
+      // 立て替えたときに「鈴木の分」と出てしまっていた、2026-12-19）
+      var splitText = e.splitAmong.length > 1 ? tr('{names}で割り勘', { names: e.splitAmong.join('・') }) : tr('{name}の分', { name: e.splitAmong[0] || e.paidBy });
       var dateText = e.date ? e.date.slice(5).replace('-', '/') : '';
       return '<div class="expense-row">' +
         '<div class="expense-main"><span class="label">' + escapeHtml(e.label || tr('（内容未入力）')) + '</span><span class="amount">' + escapeHtml(Core.formatCostItemAmount(e)) + '</span></div>' +
