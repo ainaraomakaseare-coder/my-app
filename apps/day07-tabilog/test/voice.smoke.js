@@ -151,12 +151,12 @@ async function launch() {
   await page.click('#btnCreateTrip');
   await page.waitForSelector('.screen[data-screen="tripDetail"].active');
 
-  check('日タイムラインに「まとめて予定を作る」ボタンが出る', await page.isVisible('.block-add-bulk'));
+  check('日タイムラインに「まとめて記録する」ボタンが出る', await page.isVisible('.block-add-bulk'));
   await page.click('.block-add-bulk');
   await page.click('.block-add-voice');
   await page.waitForSelector('.screen[data-screen="voiceEntryForm"].active');
 
-  check('録音していないうちは「この内容で予定を作る」が押せない', await page.isHidden('#btnCreateVoiceEntries'));
+  check('録音していないうちは「この内容で記録する」が押せない', await page.isHidden('#btnCreateVoiceEntries'));
   await page.click('#btnCreateVoiceEntries', { force: true }).catch(() => {});
 
   await page.evaluate(() => { document.querySelector('#voiceNotesBox').open = true; });
@@ -168,7 +168,7 @@ async function launch() {
   await page.waitForTimeout(800); // フェイクマイクから最低限の音声データを積ませる
   await page.click('#btnVoiceRecord');
   await page.waitForSelector('#btnCreateVoiceEntries:not([hidden])');
-  check('録音を終えると「この内容で予定を作る」が押せるようになる', await page.isVisible('#btnCreateVoiceEntries'));
+  check('録音を終えると「この内容で記録する」が押せるようになる', await page.isVisible('#btnCreateVoiceEntries'));
 
   await page.click('#btnCreateVoiceEntries');
   await page.waitForSelector('.screen[data-screen="importConfirm"].active');
@@ -199,7 +199,7 @@ async function launch() {
   check('取り込み先の日がx-voice-metaヘッダー経由でサーバーに届く', receivedMeta && receivedMeta.date === '2026-08-10');
   check('ログイン中のメールアドレスもx-voice-metaヘッダー経由でサーバーに届く', receivedMeta && receivedMeta.email === TEST_USER.email);
 
-  // ---- 同じ日にもう一度録音して送れる（1回目の成功後に「この内容で予定を作る」が無効のまま残らないか） ----
+  // ---- 同じ日にもう一度録音して送れる（1回目の成功後に「この内容で記録する」が無効のまま残らないか） ----
   await page.click('.block-add-bulk');
   await page.click('.block-add-voice');
   await page.waitForSelector('.screen[data-screen="voiceEntryForm"].active');

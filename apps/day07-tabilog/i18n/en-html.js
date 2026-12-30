@@ -58,7 +58,7 @@ I18N.addLang('en', {
   "話したりメモを貼ると、予定の候補を作ります（保存前に直せます）": "Speak or paste notes to get plan suggestions (editable before saving)",
   "URLやお店の名前を書き添える（任意）": "Add URLs or shop names (optional)",
   "話しはじめる": "Start speaking",
-  "この内容で予定を作る": "Create activities from this",
+  "この内容で記録する": "Record this",
   "旅程表やメモをそのまま貼り付けてください。": "Paste your itinerary or notes as they are.",
   "「13時 清水寺」のように": "Like \"1:00 PM Kiyomizu-dera\"",
   "時刻で始まる行": "Lines starting with a time",
@@ -277,7 +277,7 @@ I18N.addLang('en', {
   "「9:30 首里城」のように時刻と場所を出しながら、記録の写真と動画を時間の順に流す縦の動画を作ります（最長60秒）。費用・日記の文章・一緒に行った人の名前は入りません。": "Makes a vertical video that plays your photos and videos in time order, showing the time and place like \"9:30 Shuri Castle\" (up to 60 seconds). Costs, diary text and companions' names are not included.",
   "記録の動画も入れる（音は入りません）": "Include videos from your records (no sound)",
   "同行者の顔が写ることがあります。できた動画は、投稿する前に見て確かめられます。": "Companions' faces may appear. You can watch the video before posting it.",
-  "予約・チケットの画像から予定を作る": "Create plans from booking or ticket images",
+  "予約・チケットの画像から記録する": "Record from booking or ticket images",
   "航空券・ホテル予約・チケット・レシートなどの画面を保存した画像を選ぶと、AIが日時と場所を読み取って予定の候補を作ります（保存前に直せます）": "Pick saved images of flights, hotel bookings, tickets, or receipts and AI reads the dates and places to suggest plans (editable before saving)",
   "写真・動画・場所もここで入れられます（任意）。あとから「記録を追加」で足すこともできます。": "You can add photos, videos, and the place here too (optional). You can also add more later with \"Add record\".",
 });

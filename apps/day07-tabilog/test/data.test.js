@@ -3487,7 +3487,7 @@ eq('isLoginRequiredError: nullでも落ちない', T.isLoginRequiredError(null),
   eq('jpegGpsFromBuffer: 途中で切れたファイルはnull', T.jpegGpsFromBuffer(jpegWithGps(false, 'N', [[35, 1], [40, 1], [0, 1]], 'E', [[139, 1], [0, 1], [0, 1]]).slice(0, 60)), null);
 })();
 
-/* ---- 写真から旅程を作る（docs/adr/0026） ---- */
+/* ---- 写真から記録する（docs/adr/0026） ---- */
 (function () {
   eq('exifDateTime: Exifの日時', T.exifDateTime('2026:10:20 14:23:11'), '2026-10-20T14:23');
   eq('exifDateTime: ハイフン区切りも読む', T.exifDateTime('2026-10-20T09:05:00'), '2026-10-20T09:05');

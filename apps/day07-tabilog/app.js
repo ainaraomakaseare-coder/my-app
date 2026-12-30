@@ -1729,7 +1729,7 @@
     return gpsFromExif({ Latitude: dms(2), LatitudeRef: ref(1), Longitude: dms(4), LongitudeRef: ref(3) });
   }
 
-  // ---------- 写真から旅程を作る（docs/adr/0026） ----------
+  // ---------- 写真から記録する（docs/adr/0026） ----------
   // 選んだ写真の撮影時刻と撮影場所から、「同じ場所・続けて撮った写真」を1つの立ち寄り先にまとめ、
   // 立ち寄り先ごとに予定の候補（スクショ・メモと同じ確認画面の形）を作る。AIは使わない。
   var PHOTO_STOP_KM = 0.5;        // 最初の写真からこれより離れたら、別の場所
@@ -8903,7 +8903,7 @@
 
   // ChatGPTなど自分のAIに頼む入口の吹き出しアイコン
   var SPARKLE_ICON = '<svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h12a1.5 1.5 0 0 1 1.5 1.5v7A1.5 1.5 0 0 1 16 14h-6l-4 3v-3H4a1.5 1.5 0 0 1-1.5-1.5v-7A1.5 1.5 0 0 1 4 4z"/><path d="M7 8h6M7 11h4"/></svg>';
-  // 「まとめて予定を作る」ボタンの重なったカードのアイコン
+  // 「まとめて記録する」ボタンの重なったカードのアイコン
   var LAYERS_ICON = '<svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.5l7.5 4-7.5 4-7.5-4z"/><path d="M2.5 10l7.5 4 7.5-4"/><path d="M2.5 13.5l7.5 4 7.5-4"/></svg>';
   var CALENDAR_ICON = '<svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="14" height="12.5" rx="2"/><path d="M3 8.5h14M7 2.5v4M13 2.5v4"/></svg>';
   var SCREENSHOT_ICON = '<svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="2" width="9" height="16" rx="2"/><path d="M8.5 15h3"/></svg>';
@@ -9100,7 +9100,7 @@
         var seconds = Math.max(1, Math.round((Date.now() - voiceStartedAt) / 1000));
         setVoiceRecordLabel(MIC_ICON, tr('話しなおす'));
         $('#voiceRecordStatus').classList.remove('is-recording');
-        var doneMessage = tr('録音できました（約{n}秒）。内容を確認して「この内容で予定を作る」を押してください。', { n: seconds });
+        var doneMessage = tr('録音できました（約{n}秒）。内容を確認して「この内容で記録する」を押してください。', { n: seconds });
         $('#voiceRecordStatus').textContent = voiceAutoStopped
           ? tr('1回の録音は3分までのため、自動的に止めました。') + doneMessage
           : doneMessage;
@@ -9176,7 +9176,7 @@
     });
   }
 
-  // 「この内容で予定を作る」：決まった形ならAIを使わず無料で確認画面へ、そうでなければAIで整理して確認画面へ
+  // 「この内容で記録する」：決まった形ならAIを使わず無料で確認画面へ、そうでなければAIで整理して確認画面へ
   function handleCreateTextEntries() {
     var text = $('#textMemoInput').value.trim();
     if (!text) { $('#textEntryStatus').textContent = tr('先にスケジュールやメモを入力してください。'); return; }
@@ -9335,11 +9335,11 @@
   // （docs/adr/0022 2026-09-30追記）。state.ssが確認画面の状態：source・ai（AIを使ったか）・items（候補）・
   // branch（自分だけの道に入れるときの別行動）・transcript（文字起こし）・back（やめたとき戻る画面）
   var IMPORT_SOURCES = {
-    screenshot: { title: tr('予約・チケットの画像から予定を作る'), label: tr('予約・チケットの画像') },
-    voice: { title: tr('音声から予定を作る'), label: tr('音声') },
-    memo: { title: tr('メモから予定を作る'), label: tr('メモ') },
-    json: { title: tr('自分のAIの答えから予定を作る'), label: tr('自分のAIの答え') },
-    photos: { title: tr('写真から旅程を作る'), label: tr('写真') }
+    screenshot: { title: tr('予約・チケットの画像から記録する'), label: tr('予約・チケットの画像') },
+    voice: { title: tr('音声から記録する'), label: tr('音声') },
+    memo: { title: tr('メモから記録する'), label: tr('メモ') },
+    json: { title: tr('自分のAIの答えから記録する'), label: tr('自分のAIの答え') },
+    photos: { title: tr('写真から記録する'), label: tr('写真') }
   };
 
   function ssNewState() {
@@ -9400,7 +9400,7 @@
     if (!state.trip) return;
     if (!loadCurrentUser()) {
       openLogin('screenshotImport');
-      $('#loginLead').textContent = tr('ログインすると、予約・チケットの画像から予定を作る機能が使えます');
+      $('#loginLead').textContent = tr('ログインすると、予約・チケットの画像から記録する機能が使えます');
       return;
     }
     ssRevokeFiles();
@@ -9966,7 +9966,7 @@
     });
   }
 
-  // ---------- 写真から旅程を作る（docs/adr/0026） ----------
+  // ---------- 写真から記録する（docs/adr/0026） ----------
   // 写真（最大30枚）を選ぶ → 撮影時刻と撮影場所を読み、同じ場所で続けて撮った写真を1つの立ち寄り先にまとめる
   // （Core.photosToStops）→ 立ち寄り先ごとに近くの場所の名前を調べる（GET /places/nearby。AIは使わない）
   // → スクショ・メモと同じ確認画面で直す → 「この内容で追加」で予定を作り、その予定の記録に写真を付ける。
@@ -10015,7 +10015,7 @@
       el.setAttribute('role', 'status');
       el.setAttribute('aria-live', 'polite');
       el.innerHTML = '<div class="photo-itin-busy-card"><div class="photo-itin-spinner" aria-hidden="true"></div>' +
-        '<p class="photo-itin-busy-title">' + tr('写真から旅程を作っています') + '</p>' +
+        '<p class="photo-itin-busy-title">' + tr('写真から記録しています') + '</p>' +
         '<p class="photo-itin-busy-text"></p><div class="photo-itin-bar"><div class="photo-itin-bar-fill"></div></div></div>';
       document.body.appendChild(el);
     }
@@ -10782,7 +10782,7 @@
     if (activeTab) activeTab.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
   }
 
-  // 「まとめて予定を作る」のシート。名前・AIを使うかどうか・短い例を書いたボタンを並べる。
+  // 「まとめて記録する」のシート。名前・AIを使うかどうか・短い例を書いたボタンを並べる。
   // 例は1行に収まる長さにし、全体の説明は見出し横の「？」に入れた（2026-11-13、文字が多すぎるとの声）（2026-10-22、オーナーの要望。「スクショ」という言い方はやめて「予約・チケットの画像」と書く）
   function bulkAddSheetEl() {
     var sheet = $('#bulkAddSheet');
@@ -10810,10 +10810,10 @@
   }
   function openBulkAddSheet(outsideTrip) {
     var sheet = bulkAddSheetEl();
-    sheet.querySelector('#bulkAddSheetTitle').textContent = tr('まとめて予定を作る');
+    sheet.querySelector('#bulkAddSheetTitle').textContent = tr('まとめて記録する');
     var more = document.createElement('div');
     more.className = 'add-more';
-    sheet.querySelector('#bulkAddInfo').innerHTML = '<p>' + escapeHtml(tr('1つずつ入力しなくても、話した内容や画像・写真から予定をまとめて作れます。保存する前に確認画面で直せます。')) + '</p>' +
+    sheet.querySelector('#bulkAddInfo').innerHTML = '<p>' + escapeHtml(tr('1つずつ入力しなくても、話した内容や画像・写真からまとめて記録できます。保存する前に確認画面で直せます。')) + '</p>' +
       '<p>' + escapeHtml(tr('「AI」の機能は無料で月5回ずつ使えます（音声と、メモ・画像で別々に数えます）。「AIなし」と「自分のAI」は、このアプリの回数を使わず何回でも使えます。')) + '</p>';
     more.innerHTML = '<div class="add-more-list"></div>';
     var list = more.querySelector('.add-more-list');
@@ -10829,7 +10829,7 @@
       b.addEventListener('click', function () { closeBulkAddSheet(); onClick(); });
       list.appendChild(b);
     }
-    // 写真から旅程を作る（docs/adr/0026）：撮影時刻と撮影場所から、立ち寄った場所ごとの予定を作る（AIは使わない）。一番よく使ってほしいので一番上に置く（2026-10-22、オーナーの要望）
+    // 写真から記録する（docs/adr/0026）：撮影時刻と撮影場所から、立ち寄った場所ごとの予定を作る（AIは使わない）。一番よく使ってほしいので一番上に置く（2026-10-22、オーナーの要望）
     // （みんなの予定に作るので、旅行の日程の外の日には出さない）
     if (!outsideTrip) addMore('block-add-photos', IMAGE_ICON, tr('撮った写真から'), false,
       tr('撮った時刻と場所から、立ち寄った順に並べます'),
@@ -10844,7 +10844,7 @@
     addMore('block-add-multiday', CALENDAR_ICON, tr('何日分かをまとめて'), true,
       tr('例：「1日目は高松、2日目は道後温泉」'),
       function () { openVoiceEntryForm(true); });
-    // 予約・チケットの画像から予定を作る（docs/adr/0022）：航空券・ホテル予約・チケット・レシートなどの画像から予定の候補を作る
+    // 予約・チケットの画像から記録する（docs/adr/0022）：航空券・ホテル予約・チケット・レシートなどの画像から予定の候補を作る
     addMore('block-add-screenshot', SCREENSHOT_ICON, tr('予約・チケットの画像から'), true,
       tr('航空券やホテル予約の画像から読み取ります'),
       function () { openScreenshotImport(); });
@@ -11317,12 +11317,12 @@
       appendBranchAddArea(el);
     }
 
-    // まとめて予定を作る入口（写真／音声・メモ／複数日／予約・チケットの画像／自分のAI）。
+    // まとめて記録する入口（写真／音声・メモ／複数日／予約・チケットの画像／自分のAI）。
     // 5つを日の画面に並べるとごちゃつくので、ボタン1つにして、押すと下から出るシートで選ぶ（2026-10-22、オーナーの要望）
     var bulkBtn = document.createElement('button');
     bulkBtn.type = 'button';
     bulkBtn.className = 'block-add block-add-bulk';
-    bulkBtn.innerHTML = LAYERS_ICON + '<span>' + tr('まとめて予定を作る') + '</span><span class="block-add-sub">' + tr('写真・音声・画像などから') + '</span>';
+    bulkBtn.innerHTML = LAYERS_ICON + '<span>' + tr('まとめて記録する') + '</span><span class="block-add-sub">' + tr('写真・音声・画像などから') + '</span>';
     bulkBtn.addEventListener('click', function () { openBulkAddSheet(outsideTrip); });
     el.appendChild(bulkBtn);
 
@@ -14077,7 +14077,7 @@
       { target: d + '#btnInvite', title: 'リンクを送って、みんなで書こう', body: 'リンクを送ると、一緒に行った人もアプリ無しで見たり書き足したりできます。' },
       { target: d + '#dayTabs', title: '日ごとに並びます', body: '日ごとに予定と記録が並びます。タブで日を切り替えられます。' },
       { target: d + '.block-add-plan', title: '予定を足して、記録を足す', body: '予定（いつ・どこ）を足して、その中に写真・感想・費用の記録を足していきます。' },
-      { target: d + '.block-add-bulk', title: 'まとめて予定を作れる', body: '撮った写真や、話した内容・メモ・予約画面の画像から、予定をまとめて作れます。' },
+      { target: d + '.block-add-bulk', title: 'まとめて記録できる', body: '撮った写真や、話した内容・メモ・予約画面の画像から、まとめて記録できます。' },
       { target: d + '#btnOpenReplay', title: '地図でふりかえる', body: '旅を地図の上で再生して、動画にしてシェアもできます。' },
       { target: d + '#btnOpenSettlement', title: '精算もおまかせ', body: '立て替えを入れると、誰が誰にいくら払うか自動で計算します。' }
     ];
