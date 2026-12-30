@@ -542,6 +542,18 @@ input[type="time"]::-webkit-datetime-edit-ampm-field, input[type="time"]::-webki
 .companions-names { font-size: var(--fs-base); color: var(--ink-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .companions-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: 100%; }
 #tripMembers { padding-top: 4px; }
+/* 「〇〇と一緒」の中のアカウント参加者（「参加する」を押した人）。名前の前に小さな人の印を付ける（2026-12-30〜） */
+.companion-name.is-account::before {
+  content: ""; display: inline-block; width: 0.7em; height: 0.7em; margin-right: 2px; vertical-align: -0.02em;
+  border-radius: 50%; background: var(--accent);
+}
+/* 「参加する」を押したとき、一緒に行った人の中から自分を選ぶ欄 */
+.join-picker { margin-top: 10px; padding: 12px 13px; background: var(--card); border-radius: var(--radius-card); box-shadow: var(--card-shadow); }
+.join-picker-q { margin: 0 0 4px; font-size: var(--fs-base); }
+.join-picker .hint { margin: 0 0 10px; }
+.join-picker .chip-option { background: var(--border-soft); }
+.join-picker-actions .btn { width: auto; }
+.join-picker-actions { display: flex; gap: 8px; margin-top: 10px; }
 
 .stats-row { display: flex; gap: 10px; padding: 14px 0 4px; flex-wrap: wrap; }
 .stat-card { flex: 1; min-width: 100px; background: var(--card); border-radius: var(--radius-card); padding: 12px 13px; box-shadow: var(--card-shadow); align-self: flex-start; }

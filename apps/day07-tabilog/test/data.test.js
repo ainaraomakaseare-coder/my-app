@@ -3571,5 +3571,20 @@ eq('isLoginRequiredError: nullでも落ちない', T.isLoginRequiredError(null),
   eq('offlinePrefetchTargets: 1回の件数に上限', T.offlinePrefetchTargets(trips, [], {}, now, 6 * H, 2), ['a', 'b']);
 })();
 
+/* ---- tripPeople（一緒に行った人をアカウント参加者＋ゲスト参加者で1つにまとめる、2026-12-30〜） ---- */
+eq('tripPeople: アカウント参加者が先、同じ名前は1回', T.tripPeople(['たろう', 'アリス'], ['アリス', 'ボブ']), ['アリス', 'ボブ', 'たろう']);
+eq('tripPeople: 先頭に置く名前（空は無視）', T.tripPeople(['たろう'], ['ボブ'], ['', 'ひろや', 'ボブ']), ['ひろや', 'ボブ', 'たろう']);
+eq('tripPeople: 何も無ければ空', T.tripPeople(null, undefined), []);
+(function () {
+  var trips = [
+    { id: 'a', companions: ['たろう'], memberNames: ['ひろや', 'ボブ'] },
+    { id: 'b', companions: ['ボブ'], memberNames: ['ひろや'] },
+    { id: 'c', companions: [] }
+  ];
+  eq('filterTrips: アカウント参加者の名前でも絞れる', T.filterTrips(trips, { companion: 'ボブ' }).map(function (t) { return t.id; }), ['a', 'b']);
+  eq('tripFilterOptions: 自分は「誰と」から外す', T.tripFilterOptions(trips, 'ひろや').companions, ['たろう', 'ボブ'].sort());
+  eq('tripFilterOptions: 自分の名前を渡さなければ全員', T.tripFilterOptions(trips).companions, ['たろう', 'ひろや', 'ボブ'].sort());
+})();
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

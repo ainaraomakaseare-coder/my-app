@@ -314,8 +314,7 @@ async function getTrip(id, env, headers) {
   const blocks = blockRows.map((row) => ({ ...rowToBlock(row), entries: entriesByBlock[row.id] || [] }));
   const { results: dayRows } = await env.DB.prepare("SELECT * FROM day_infos WHERE trip_id = ?").bind(id).all();
   const days = dayRows.map(rowToDayInfo);
-  const { results: memberRows } = await env.DB.prepare("SELECT * FROM trip_members WHERE trip_id = ?").bind(id).all();
-  const members = memberRows.map(rowToMember);
+  const members = await listTripMembers(env, id);
   // 自分だけの道（別行動の分岐、migrations/0030〜）。テーブルがまだ無い環境では「分岐なし」として返す
   // （マイグレーション前にデプロイしても旅行が開けなくなるのを避ける。docs/adr/0021）
   let branches = [];
@@ -1477,6 +1476,24 @@ async function getMyLog(email, env, headers, ctx) {
       .bind(account.account_id)
       .all();
     trips = tripRows.map(rowToTrip);
+    // 各旅行のアカウント参加者の名前（今のアカウント名）。ホームの「誰と」の絞り込みで、
+    // ゲスト名とアカウント名を同じ人としてまとめるのに使う（2026-12-30〜）。失敗しても一覧は返す。
+    try {
+      if (trips.length) {
+        const memberRows = await selectWhereIn(
+          env,
+          "SELECT m.trip_id, m.account_id, m.name, a.name AS account_name FROM trip_members m LEFT JOIN accounts a ON a.account_id = m.account_id WHERE m.trip_id IN (",
+          trips.map((t) => t.id),
+          ")"
+        );
+        const byTrip = {};
+        memberRows.forEach((r) => {
+          const n = r.account_name || r.name;
+          if (n) (byTrip[r.trip_id] = byTrip[r.trip_id] || []).push(n);
+        });
+        trips.forEach((t) => { t.memberNames = byTrip[t.id] || []; });
+      }
+    } catch { /* 参加者の名前が取れなくても一覧は返す */ }
     const titles = {};
     const bounds = {};
     trips.forEach((t) => { titles[t.id] = t.title; bounds[t.id] = { startDate: t.startDate, endDate: t.endDate }; });
@@ -3688,7 +3705,69 @@ function parseBestPhotoIds(raw) {
 }
 
 function rowToMember(row) {
-  return { accountId: row.account_id, name: row.name, joinedAt: row.joined_at };
+  // account_name：accountsをJOINして取った「今のアカウント名」。名前を変えたら参加している旅行でも
+  // 新しい名前で出す（2026-12-30〜）。JOINしていない古い呼び出しでは参加した時点の名前（name）を使う。
+  return { accountId: row.account_id, name: row.account_name || row.name, joinedAt: row.joined_at };
+}
+
+// 旅行のアカウント参加者を、今のアカウント名つきで返す
+async function listTripMembers(env, tripId) {
+  const { results } = await env.DB.prepare(
+    "SELECT m.*, a.name AS account_name FROM trip_members m LEFT JOIN accounts a ON a.account_id = m.account_id WHERE m.trip_id = ? ORDER BY m.joined_at ASC"
+  ).bind(tripId).all();
+  return results.map(rowToMember);
+}
+
+// 「参加する」で「一緒に行った人の中のこれが自分」と選んだとき（2026-12-30〜）、その名前（ゲスト参加者）を
+// アカウントに紐付ける：一緒に行った人の欄から外し（アカウント参加者として出るので）、この旅行の
+// 記録した人・払った人・割る人のその名前をアカウント名に書き換える（精算で同じ人が2人に分かれないように）。
+// 戻り値は書き換えた後の旅行（行）。guestNameが一緒に行った人に無ければ何もしない（null）。
+async function linkGuestName(env, tripRow, guestName, accountName) {
+  const companions = JSON.parse(tripRow.companions || "[]");
+  if (!guestName || companions.indexOf(guestName) === -1 || !accountName) return null;
+  const nextCompanions = companions.filter((c) => c !== guestName && c !== accountName);
+  const t = nowIso();
+  const statements = [
+    env.DB.prepare("UPDATE trips SET companions=?, updated_at=? WHERE id=?").bind(JSON.stringify(nextCompanions), t, tripRow.id),
+  ];
+  if (guestName !== accountName) {
+    const { results: rows } = await env.DB.prepare(
+      "SELECT e.id, e.author, e.cost_items FROM entries e JOIN blocks b ON b.id = e.block_id WHERE b.trip_id = ?"
+    ).bind(tripRow.id).all();
+    rows.forEach((row) => {
+      const renamed = renameInEntry(row, guestName, accountName);
+      if (renamed) {
+        statements.push(
+          env.DB.prepare("UPDATE entries SET author=?, cost_items=?, updated_at=? WHERE id=?").bind(renamed.author, renamed.costItems, t, row.id)
+        );
+      }
+    });
+  }
+  await env.DB.batch(statements);
+  return { ...tripRow, companions: JSON.stringify(nextCompanions), updated_at: t };
+}
+
+// 記録1件の中の名前（記録した人・払った人・割る人）を from→to に書き換える。変わらなければnull
+function renameInEntry(row, from, to) {
+  let changed = false;
+  let author = row.author || "";
+  if (author === from) { author = to; changed = true; }
+  let items;
+  try { items = JSON.parse(row.cost_items || "[]"); } catch { items = []; }
+  if (!Array.isArray(items)) items = [];
+  items = items.map((item) => {
+    if (!item || typeof item !== "object") return item;
+    const out = { ...item };
+    if (out.paidBy === from) { out.paidBy = to; changed = true; }
+    if (Array.isArray(out.splitAmong) && out.splitAmong.indexOf(from) !== -1) {
+      const next = [];
+      out.splitAmong.forEach((n) => { const v = n === from ? to : n; if (next.indexOf(v) === -1) next.push(v); });
+      out.splitAmong = next;
+      changed = true;
+    }
+    return out;
+  });
+  return changed ? { author, costItems: JSON.stringify(items) } : null;
 }
 
 async function getOrCreateAccount(env, email, name) {
@@ -4197,7 +4276,7 @@ async function handleRevenueCatWebhook(request, env, headers) {
 }
 
 async function joinTrip(tripId, request, env, headers) {
-  const trip = await env.DB.prepare("SELECT id FROM trips WHERE id = ?").bind(tripId).first();
+  const trip = await env.DB.prepare("SELECT * FROM trips WHERE id = ?").bind(tripId).first();
   if (!trip) return json({ error: "trip_not_found" }, 404, headers);
   let data;
   try {
@@ -4207,11 +4286,19 @@ async function joinTrip(tripId, request, env, headers) {
   }
   if (!isValidEmailFormat(data.email)) return json({ error: "invalid_email" }, 400, headers);
   if (!optStr(data.name, 100)) return json({ error: "invalid_input" }, 400, headers);
+  // guestName：一緒に行った人（ゲスト参加者）の中で「これが自分」と選んだ名前（任意、2026-12-30〜）
+  if (!optStr(data.guestName, 50)) return json({ error: "invalid_input" }, 400, headers);
   const auth = await resolveEmail(request, env, data.email);
   if (auth.error) return json({ error: auth.error }, auth.status, headers);
   const email = auth.email;
-  const name = (data.name || "").trim();
-  const account = await getOrCreateAccount(env, email, name);
+  const guestName = (data.guestName || "").trim();
+  // アカウントに名前がまだ無い人は、選んだゲスト名をアカウント名にする（ある人の名前は変えない）
+  const name = (data.name || "").trim() || guestName;
+  let account = await getOrCreateAccount(env, email, name);
+  if (!account.name && guestName) {
+    await env.DB.prepare("UPDATE accounts SET name=?, updated_at=? WHERE email=?").bind(guestName, nowIso(), email).run();
+    account = { ...account, name: guestName };
+  }
   const accountId = account.account_id;
 
   const existing = await env.DB.prepare("SELECT id FROM trip_members WHERE trip_id = ? AND account_id = ?")
@@ -4224,8 +4311,11 @@ async function joinTrip(tripId, request, env, headers) {
       .bind(uid("mem"), tripId, accountId, account.name, nowIso())
       .run();
   }
-  const { results } = await env.DB.prepare("SELECT * FROM trip_members WHERE trip_id = ?").bind(tripId).all();
-  return json({ members: results.map(rowToMember), accountId }, 200, headers);
+  const linked = guestName ? await linkGuestName(env, trip, guestName, account.name) : null;
+  const members = await listTripMembers(env, tripId);
+  const out = { members, accountId };
+  if (linked) { out.trip = rowToTrip(linked); out.linkedGuestName = guestName; }
+  return json(out, 200, headers);
 }
 
 // 「参加済み」を押して参加をやめる（2026-09-27）。trip_membersの自分の1件だけを消す。
@@ -4246,8 +4336,7 @@ async function leaveTrip(tripId, request, env, headers) {
   if (account) {
     await env.DB.prepare("DELETE FROM trip_members WHERE trip_id = ? AND account_id = ?").bind(tripId, account.account_id).run();
   }
-  const { results } = await env.DB.prepare("SELECT * FROM trip_members WHERE trip_id = ?").bind(tripId).all();
-  return json({ members: results.map(rowToMember) }, 200, headers);
+  return json({ members: await listTripMembers(env, tripId) }, 200, headers);
 }
 
 /* ---------- 音声からの記録作成（このアプリで唯一AIを呼び出す機能） ----------

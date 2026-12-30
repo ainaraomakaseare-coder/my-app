@@ -1182,6 +1182,18 @@
     return (text || '').split(/[、,]/).map(function (s) { return s.trim(); }).filter(Boolean);
   }
 
+  // 旅行の「一緒に行った人」を1つの名前の一覧にまとめる（2026-12-30〜）。
+  // アカウント参加者（今のアカウント名）を先に、ゲスト参加者（名前だけのcompanions）をあとに並べ、
+  // 同じ名前は1回だけにする。first：先頭に置きたい名前（記録した人・自分など。空は無視）。
+  function tripPeople(companions, memberNames, first) {
+    var out = [];
+    function add(n) { n = (n || '').trim(); if (n && out.indexOf(n) === -1) out.push(n); }
+    (first || []).forEach(add);
+    (memberNames || []).forEach(add);
+    (companions || []).forEach(add);
+    return out;
+  }
+
   function getTripIdFromSearch(search) {
     var m = /(?:^\?|&)trip=([^&]+)/.exec(search || '');
     return m ? decodeURIComponent(m[1]) : '';
@@ -1248,7 +1260,7 @@
   function filterTrips(trips, filters) {
     filters = filters || {};
     return (trips || []).filter(function (t) {
-      if (filters.companion && (t.companions || []).indexOf(filters.companion) === -1) return false;
+      if (filters.companion && tripPeople(t.companions, t.memberNames).indexOf(filters.companion) === -1) return false;
       if (filters.year && (t.startDate || '').slice(0, 4) !== filters.year) return false;
       if (filters.tripType && (t.tripType || '') !== filters.tripType) return false;
       return true;
@@ -1270,10 +1282,13 @@
   // 上の絞り込み欄（プルダウン）に出す選択肢を、実際に旅行データに登場する値だけから作る
   // （固定の選択肢を用意すると、人によって「サークルの友達」「大学のサークル」のように
   // 呼び方が揺れて選べない値が出てしまうため、自由入力＋実データからの選択肢にしている）。
-  function tripFilterOptions(trips) {
+  // 「誰と」は、ゲスト参加者の名前とアカウント参加者の名前（memberNames）を合わせて作る。
+  // 「参加する」でゲスト名をアカウントに紐付けると同じ人が1つの名前にまとまる（2026-12-30〜）。
+  // selfName：自分（ログイン中のアカウント名）は自分の旅行すべてに入るので選択肢から外す。
+  function tripFilterOptions(trips, selfName) {
     var companions = {}, years = {}, tripTypes = {};
     (trips || []).forEach(function (t) {
-      (t.companions || []).forEach(function (c) { if (c) companions[c] = true; });
+      tripPeople(t.companions, t.memberNames).forEach(function (c) { if (c && c !== selfName) companions[c] = true; });
       if (t.startDate) years[t.startDate.slice(0, 4)] = true;
       if (t.tripType) tripTypes[t.tripType] = true;
     });
@@ -5127,6 +5142,7 @@
     filterTrips: filterTrips,
     sortTrips: sortTrips,
     tripFilterOptions: tripFilterOptions,
+    tripPeople: tripPeople,
     ratingSummary: ratingSummary,
     myRatingScore: myRatingScore,
     sortMyLogItems: sortMyLogItems,
@@ -6329,9 +6345,14 @@
     try { return JSON.parse(localStorage.getItem(MY_TRIPS_KEY) || '[]'); } catch (e) { return []; }
   }
   function rememberTrip(trip) {
+    // アカウント参加者の名前も索引に覚えておく（ホームの「誰と」で同じ人をまとめるため、2026-12-30〜）
+    var prev = loadMyTrips().filter(function (t) { return t.id === trip.id; })[0];
+    var idxMemberNames = state.trip && state.trip.id === trip.id && state.members
+      ? state.members.map(function (m) { return m.name; }).filter(Boolean)
+      : ((prev && prev.memberNames) || []);
     var list = Core.upsertTripIndexEntry(loadMyTrips(), {
       id: trip.id, title: trip.title, startDate: trip.startDate, endDate: trip.endDate, companions: trip.companions,
-      tripType: trip.tripType || '', coverPhotoId: trip.coverPhotoId || ''
+      memberNames: idxMemberNames, tripType: trip.tripType || '', coverPhotoId: trip.coverPhotoId || ''
     });
     localStorage.setItem(MY_TRIPS_KEY, JSON.stringify(list));
     var hidden = loadHiddenTripIds();
@@ -6742,7 +6763,7 @@
     var balance = Core.tripBalances(state.trip, allBlocks());
     var names = Object.keys(balance).filter(function (n) { return Core.roundToUnit(balance[n], 1) !== 0; });
     // 貸し借りが無い（＝0円の）参加者も、参加していることが分かるよう一覧には残す
-    (state.trip.companions || []).forEach(function (n) { if (names.indexOf(n) === -1) names.push(n); });
+    tripPeopleNames().forEach(function (n) { if (names.indexOf(n) === -1) names.push(n); });
 
     $('#settlementBalances').innerHTML = names.map(function (name) {
       var yen = Core.roundToUnit(balance[name] || 0, 1);
@@ -7463,7 +7484,8 @@
   // 絞り込み欄（誰と一緒か・年・旅行区分）の選択肢を、実際の旅行データから作り直す。
   // 今選んでいる値はstate.homeFiltersに持っておき、作り直したあとも選択状態を保つ。
   function renderTripFilterOptions(allTrips) {
-    var opts = Core.tripFilterOptions(allTrips);
+    var me = loadCurrentUser();
+    var opts = Core.tripFilterOptions(allTrips, me && me.name ? me.name : '');
     var f = state.homeFilters;
     $('#filterCompanion').innerHTML = '<option value="">' + tr('誰と') + '</option>' +
       opts.companions.map(function (c) {
@@ -7522,7 +7544,7 @@
     account.forEach(function (t) {
       if (seen[t.id]) return;
       seen[t.id] = true;
-      out.push({ id: t.id, title: t.title, startDate: t.startDate, endDate: t.endDate, companions: t.companions || [], tripType: t.tripType || '', coverPhotoId: t.coverPhotoId || '' });
+      out.push({ id: t.id, title: t.title, startDate: t.startDate, endDate: t.endDate, companions: t.companions || [], memberNames: t.memberNames || [], tripType: t.tripType || '', coverPhotoId: t.coverPhotoId || '' });
     });
     return out;
   }
@@ -7588,7 +7610,7 @@
         if (knownIds[t.id]) return;
         known = Core.upsertTripIndexEntry(known, {
           id: t.id, title: t.title, startDate: t.startDate, endDate: t.endDate, companions: t.companions || [],
-          tripType: t.tripType || '', coverPhotoId: t.coverPhotoId || ''
+          memberNames: t.memberNames || [], tripType: t.tripType || '', coverPhotoId: t.coverPhotoId || ''
         });
         added = true;
       });
@@ -8089,7 +8111,7 @@
     var range = trip.startDate ? Core.formatDateJp(trip.startDate) + (trip.endDate ? ' 〜 ' + Core.formatDateJp(trip.endDate) : '') : tr('日程未設定');
     var nights = Core.tripNights(trip);
     $('#tripDates').textContent = range + (nights ? '・' + nights : '');
-    $('#tripCompanions').textContent = (trip.companions || []).length ? tr('{names} と一緒', { names: trip.companions.join('・') }) : tr('参加者は未設定');
+    renderTripCompanions();
     $('#btnOpenReplay').hidden = !(state.blocks || []).some(function (b) { return b.date; });
     // 「紹介文を作る」の入り口は一時的に隠す（FEATURES.post、2026-09-26〜。サーバー機能は残す）
     $('#btnOpenPost').hidden = !FEATURES.post;
@@ -8145,17 +8167,46 @@
   // ---------- アカウント参加者（参加する） ----------
   // ゲスト参加者（companions、テキストのみ）とは別に、ログイン中の本人が押すことで
   // 自分のアカウントをこの旅行に紐付ける。紐付いた旅行はマイログの「参加した旅行一覧」に出る。
+  function memberNames() {
+    return (state.members || []).map(function (m) { return m.name; }).filter(Boolean);
+  }
+  // この旅行の一緒に行った人（アカウント参加者＋ゲスト参加者）を1つにまとめた名前の一覧
+  function tripPeopleNames() {
+    return Core.tripPeople((state.trip && state.trip.companions) || [], memberNames());
+  }
+
+  // 「〇〇と一緒」の1行。アカウント参加者とゲスト参加者を1つの並びで出し、アカウントの人には印を付ける
+  // （2026-12-30〜。以前は「〇〇と一緒」と「アカウント参加：〇〇」の2行に分かれ、同じ人が2回出ていた）。
+  // 自分（ログイン中のアカウント）は「と一緒」に入れない。
+  function renderTripCompanions() {
+    var el = $('#tripCompanions');
+    if (!el || !state.trip) return;
+    var user = loadCurrentUser();
+    var myId = user && user.accountId;
+    var accountNames = (state.members || []).filter(function (m) { return m.accountId !== myId; })
+      .map(function (m) { return m.name || tr('アカウント参加者'); });
+    var guests = (state.trip.companions || []).filter(function (n) { return accountNames.indexOf(n) === -1; });
+    var meIn = myId && (state.members || []).some(function (m) { return m.accountId === myId; });
+    var myName = meIn ? ((state.members || []).filter(function (m) { return m.accountId === myId; })[0].name || '') : '';
+    guests = guests.filter(function (n) { return n !== myName; });
+    if (!accountNames.length && !guests.length) {
+      el.textContent = tr('参加者は未設定');
+      return;
+    }
+    var html = accountNames.map(function (n) {
+      return '<span class="companion-name is-account" title="' + escapeHtml(tr('アカウントで参加')) + '">' + escapeHtml(n) + '</span>';
+    }).concat(guests.map(function (n) { return '<span class="companion-name">' + escapeHtml(n) + '</span>'; })).join('・');
+    el.innerHTML = tr('{names} と一緒', { names: html });
+  }
+
   function renderTripJoin() {
     var user = loadCurrentUser();
     var members = state.members || [];
+    // アカウント参加者は「〇〇と一緒」の行にまとめて出す（2026-12-30〜）。この行は使わない
     var namesEl = $('#tripMembers');
-    // 同行者（テキスト）が空でも、アカウント参加者がいるときは「参加者は未設定」を出さない（矛盾して見えるため）
-    var compEl = $('#tripCompanions');
-    if (compEl) compEl.style.display = (state.trip && !(state.trip.companions || []).length && members.length) ? 'none' : '';
-    namesEl.hidden = !members.length;
-    namesEl.textContent = members.length
-      ? tr('アカウント参加：{names}', { names: members.map(function (m) { return m.name || tr('アカウント参加者'); }).join('・') })
-      : '';
+    namesEl.hidden = true;
+    namesEl.textContent = '';
+    renderTripCompanions();
     var btn = $('#btnJoinTrip');
     var joined = user && user.accountId && members.some(function (m) { return m.accountId === user.accountId; });
     // 参加済みでも押せるようにし、押すと参加をやめられる（2026-09-27。以前は押せず、やめられなかった）
@@ -8170,12 +8221,67 @@
     if (!user) { openLogin('tripDetail'); return; }
     var joined = user.accountId && (state.members || []).some(function (m) { return m.accountId === user.accountId; });
     if (joined) { handleLeaveTrip(user); return; }
-    api('/trips/' + encodeURIComponent(state.trip.id) + '/join', 'POST', { email: user.email, name: user.name || '' })
+    // 一緒に行った人（名前だけ）が入っている旅行では、「この中のどれが自分か」を先に選んでもらう
+    // （選んだ名前はアカウントに紐付き、この旅行の記録・立替の名前もアカウント名にそろう。2026-12-30〜）
+    var guests = (state.trip.companions || []).filter(function (n) { return memberNames().indexOf(n) === -1; });
+    if (guests.length) { openJoinPicker(user, guests); return; }
+    joinTrip(user, '');
+  }
+
+  function closeJoinPicker() {
+    var el = $('#joinPicker');
+    if (el) el.remove();
+  }
+
+  function openJoinPicker(user, guests) {
+    closeJoinPicker();
+    var panel = document.createElement('div');
+    panel.id = 'joinPicker';
+    panel.className = 'join-picker';
+    panel.innerHTML =
+      '<p class="join-picker-q">' + escapeHtml(tr('「一緒に行った人」の中にあなたはいますか？')) + '</p>' +
+      '<p class="hint">' + escapeHtml(tr('選ぶと、その名前があなたのアカウントに紐付きます。この旅行の記録した人・払った人・割る人の名前も、アカウントの名前にそろえます。')) + '</p>' +
+      '<div class="chip-select join-picker-names"></div>' +
+      '<div class="join-picker-actions">' +
+        '<button type="button" class="btn ghost small" data-act="none">' + escapeHtml(tr('この中にいない')) + '</button>' +
+        '<button type="button" class="btn ghost small" data-act="cancel">' + escapeHtml(tr('やめる')) + '</button>' +
+      '</div>';
+    var wrap = panel.querySelector('.join-picker-names');
+    guests.forEach(function (name) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip-option';
+      b.textContent = name;
+      b.addEventListener('click', function () { closeJoinPicker(); joinTrip(user, name); });
+      wrap.appendChild(b);
+    });
+    panel.querySelector('[data-act="none"]').addEventListener('click', function () { closeJoinPicker(); joinTrip(user, ''); });
+    panel.querySelector('[data-act="cancel"]').addEventListener('click', closeJoinPicker);
+    var row = $('#btnJoinTrip').closest('.companions-row');
+    row.parentNode.insertBefore(panel, row.nextSibling);
+  }
+
+  function joinTrip(user, guestName) {
+    var body = { email: user.email, name: user.name || '' };
+    if (guestName) body.guestName = guestName;
+    api('/trips/' + encodeURIComponent(state.trip.id) + '/join', 'POST', body)
       .then(function (res) {
         state.members = res.members || [];
-        if (res.accountId && user.accountId !== res.accountId) {
-          saveCurrentUser(Object.assign({}, user, { accountId: res.accountId }));
+        var saved = Object.assign({}, user);
+        if (res.accountId && user.accountId !== res.accountId) saved.accountId = res.accountId;
+        // 名前が無かったアカウントは、選んだ名前がアカウント名になる
+        var mine = state.members.filter(function (m) { return m.accountId === saved.accountId; })[0];
+        if (mine && mine.name && !saved.name) saved.name = mine.name;
+        if (saved.accountId !== user.accountId || saved.name !== user.name) saveCurrentUser(saved);
+        if (res.trip) {
+          // 一緒に行った人の欄と、記録の名前が書き換わったので読み直す
+          state.trip = Object.assign({}, state.trip, res.trip);
+          rememberTrip(state.trip);
+          renderTripDetail();
+          refreshTrip().then(function () { renderTripDetail(); }).catch(function () {});
+          return;
         }
+        rememberTrip(state.trip);
         renderTripJoin();
         renderDaySection(); // 参加すると別行動を足せるようになるので、日の画面も描き直す
       })
@@ -12700,9 +12806,11 @@
     // 記録している本人が払った・割る人に選べない（DAY30〜、実際に「自分が入っていない」
     // という報告を受けて対応）。今の「記録した人（#entAuthor）」欄の値を本人として
     // 先頭に加える（companions側には追加しない＝「〇〇と一緒」の表示はそのまま）。
-    var companions = (state.trip && state.trip.companions) || [];
+    // 2026-12-30〜：アカウント参加者（「参加する」を押した人・旅行を作った人）とログイン中の自分も必ず候補に入れる。
+    // 以前はcompanionsと「記録した人」欄だけだったので、人の記録を開くと自分が出てこなかった。
     var self = $('#entAuthor').value.trim();
-    var people = self && companions.indexOf(self) === -1 ? [self].concat(companions) : companions.slice();
+    var me = loadCurrentUser();
+    var people = Core.tripPeople((state.trip && state.trip.companions) || [], memberNames(), [self, me && me.name]);
     var panel = document.createElement('div');
     panel.className = 'cost-payer-row';
     if (!people.length) {
