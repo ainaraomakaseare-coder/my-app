@@ -304,4 +304,8 @@ I18N.addLang('en', {
   "最新の内容にしました": "Updated to the latest",
   "この旅行は見つかりませんでした（削除された可能性があります）": "This trip couldn't be found (it may have been deleted)",
   "更新できませんでした。少し待ってから、もう一度お試しください": "Couldn't refresh. Please wait a moment and try again.",
+  "アカウントで参加": "Joined with an account",
+  "「一緒に行った人」の中にあなたはいますか？": "Are you one of the people on this trip?",
+  "選ぶと、その名前があなたのアカウントに紐付きます。この旅行の記録した人・払った人・割る人の名前も、アカウントの名前にそろえます。": "Pick your name to link it to your account. Names in this trip's records, payers and splits will also change to your account name.",
+  "この中にいない": "I'm not listed",
 });
