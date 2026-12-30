@@ -138,7 +138,7 @@ async function launch() {
   await page.fill('#textMemoInput', '10時 東京駅\n13時 清水寺\n抹茶パフェを食べた');
   await page.click('#btnCreateTextEntries');
   await page.waitForSelector('.screen[data-screen="importConfirm"].active');
-  check('メモタブの「この内容で予定を作る」で確認画面へ進む', await page.isVisible('.screen[data-screen="importConfirm"]'));
+  check('メモタブの「この内容で記録する」で確認画面へ進む', await page.isVisible('.screen[data-screen="importConfirm"]'));
 
   check('ページでエラーが出ていない', errors.length === 0, errors.join(' / '));
   console.log(`voice-entry-tabs.smoke: ${pass} passed, ${fail} failed`);

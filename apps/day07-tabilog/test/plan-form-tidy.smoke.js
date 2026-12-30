@@ -1,9 +1,9 @@
 /*
- * 【必須テスト】予定の画面と「まとめて予定を作る」の文字を減らして見やすくしたことを確かめる（2026-11-13）。
+ * 【必須テスト】予定の画面と「まとめて記録する」の文字を減らして見やすくしたことを確かめる（2026-11-13）。
  *   - 「日付・時間は現地時間で」の説明は「時間」横の「？」の中（2026-11-13追加）
  *   - 「動画でシェアに出さない」の長い説明は最初は隠れていて、横の「？」をタップすると出る
  *   - 「？」をタップしてもチェックは切り替わらない
- *   - 「まとめて予定を作る」の全体の説明・AIの回数の説明は「？」の中。各ボタンの例は1行の短い文
+ *   - 「まとめて記録する」の全体の説明・AIの回数の説明は「？」の中。各ボタンの例は1行の短い文
  *   - 記録がある予定の「別の記録を追加」は控えめな見た目（is-more）
  * 実行: node test/plan-form-tidy.smoke.js   （要 playwright）
  */
@@ -153,10 +153,10 @@ async function openNewBlock(page) {
   check('記録がある予定は「別の記録を追加」が控えめ', addBtns.length === 1 && /別の記録を追加/.test(addBtns[0].t) && addBtns[0].more, JSON.stringify(addBtns));
   check('控えめなボタンは灰色（予定を追加の緑とちがう色）', await page.$eval('#timeline .entry-add.is-more', (e) => getComputedStyle(e).color !== getComputedStyle(document.querySelector('.block-add')).color));
 
-  // ---- まとめて予定を作る ----
+  // ---- まとめて記録する ----
   await page.click('.block-add-bulk');
   await page.waitForSelector('#bulkAddSheet:not([hidden])');
-  check('見出しは「まとめて予定を作る」', (await page.textContent('#bulkAddSheetTitle')) === 'まとめて予定を作る');
+  check('見出しは「まとめて記録する」', (await page.textContent('#bulkAddSheetTitle')) === 'まとめて記録する');
   check('全体の説明は最初は隠れている', !(await page.isVisible('#bulkAddInfo')));
   check('5つの入れ方が並ぶ', (await page.$$('#bulkAddSheet .add-more-item')).length === 5);
   const examples = await page.$$eval('#bulkAddSheet .add-more-example', (els) => els.map((e) => e.textContent));
@@ -170,7 +170,7 @@ async function openNewBlock(page) {
   check('もう一度「？」で閉じる', !(await page.isVisible('#bulkAddInfo')));
   await page.click('#bulkAddSheet .sheet-close');
   await page.click('.block-add-bulk');
-  check('開き直してもタイトルと「？」がある', (await page.textContent('#bulkAddSheetTitle')) === 'まとめて予定を作る' && await page.isVisible('#bulkAddSheet .info-btn'));
+  check('開き直してもタイトルと「？」がある', (await page.textContent('#bulkAddSheetTitle')) === 'まとめて記録する' && await page.isVisible('#bulkAddSheet .info-btn'));
 
   check('ページエラーなし', errors.length === 0, errors.join(' / '));
   console.log('plan-form-tidy.smoke: ' + pass + ' passed, ' + fail + ' failed');

@@ -281,7 +281,7 @@ if (REDIRECT_TO_PAGES_DEV && location.hostname === 'ainaraomakaseare-coder.githu
           <button class="btn primary wide" id="btnVoiceRecord">話しはじめる</button>
           <p class="hint" id="voiceRecordStatus"></p>
 
-          <button class="btn primary wide" id="btnCreateVoiceEntries" hidden>この内容で予定を作る</button>
+          <button class="btn primary wide" id="btnCreateVoiceEntries" hidden>この内容で記録する</button>
           <p class="hint" id="voiceEntryStatus"></p>
 
           <details class="ve-more" id="voiceNotesBox">
@@ -295,7 +295,7 @@ if (REDIRECT_TO_PAGES_DEV && location.hostname === 'ainaraomakaseare-coder.githu
         <div class="ve-panel" id="vePanelMemo" role="tabpanel" aria-labelledby="veTabMemo" hidden>
           <p class="ve-lead">旅程表やメモをそのまま貼り付けてください。</p>
           <textarea id="textMemoInput" rows="8" aria-label="スケジュールやメモ" placeholder="例：&#10;10時 東京駅&#10;新幹線で京都へ&#10;13時 清水寺&#10;抹茶パフェを食べた&#10;18時 旅館にチェックイン"></textarea>
-          <button class="btn primary wide ve-main-btn" id="btnCreateTextEntries">この内容で予定を作る</button>
+          <button class="btn primary wide ve-main-btn" id="btnCreateTextEntries">この内容で記録する</button>
           <button class="btn text memo-ai-btn" id="btnOrganizeMemoAi" type="button">うまく分かれないときは → AIで整理する</button>
           <p class="hint ve-quota" id="memoAiInfo"></p>
           <p class="hint" id="textEntryStatus"></p>
@@ -340,7 +340,7 @@ if (REDIRECT_TO_PAGES_DEV && location.hostname === 'ainaraomakaseare-coder.githu
     <div class="wrap narrow">
       <header class="hd">
         <button class="btn text back" data-back="tripDetail">← 戻る</button>
-        <div class="hd-title-row"><h1>予約・チケットの画像から予定を作る</h1><button type="button" class="info-btn" aria-label="説明を見る" aria-expanded="false" aria-controls="ssLeadPop">？</button></div>
+        <div class="hd-title-row"><h1>予約・チケットの画像から記録する</h1><button type="button" class="info-btn" aria-label="説明を見る" aria-expanded="false" aria-controls="ssLeadPop">？</button></div>
         <p class="info-pop" id="ssLeadPop" hidden>航空券・ホテル予約・チケット・レシートなどの画面を保存した画像を選ぶと、AIが日時と場所を読み取って予定の候補を作ります（保存前に直せます）</p>
         <!-- 自分だけの道（別行動）の中から始めたときだけ出る（app.jsのopenScreenshotImport） -->
         <p class="hint" id="ssTargetNote" hidden></p>
